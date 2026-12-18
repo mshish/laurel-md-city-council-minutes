@@ -138,7 +138,8 @@ class MonitorTests(unittest.TestCase):
             base = Path(directory)
             output = base / "transcripts"
             manifest_path = base / "manifest.json"
-            result = run_monitor(output, manifest_path, max_transcripts=10, scanner=lambda: candidates, fetcher=fetch)
+            result = run_monitor(output, manifest_path, max_transcripts=10, scanner=lambda: candidates, fetcher=fetch,
+                                 today=date(2026, 11, 16))
             self.assertEqual(result, (1, 1, 2))
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             self.assertEqual([row["video_id"] for row in manifest["transcripts"]], ["RBey6C45RNs"])
@@ -146,7 +147,8 @@ class MonitorTests(unittest.TestCase):
             self.assertNotIn("Council meeting.", manifest_path.read_text(encoding="utf-8"))
             self.assertTrue((output / "RBey6C45RNs.txt").is_file())
             self.assertFalse((output / "AAAAAAAAAAA.txt").exists())
-            self.assertEqual(run_monitor(output, manifest_path, scanner=lambda: candidates, fetcher=fetch), (0, 2, 2))
+            self.assertEqual(run_monitor(output, manifest_path, scanner=lambda: candidates, fetcher=fetch,
+                                         today=date(2026, 11, 16)), (0, 2, 2))
             self.assertEqual(calls, ["RBey6C45RNs", "AAAAAAAAAAA", "AAAAAAAAAAA"])
 
     def test_discover_only_never_fetches_transcripts(self):
@@ -157,6 +159,7 @@ class MonitorTests(unittest.TestCase):
                 base / "out", base / "manifest.json", discover_only=True,
                 scanner=lambda: [candidate],
                 fetcher=lambda _video_id: self.fail("discover-only called transcript fetcher"),
+                today=date(2026, 11, 16),
             )
             self.assertEqual(result, (0, 0, 1))
             manifest = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
