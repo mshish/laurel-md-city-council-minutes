@@ -99,9 +99,14 @@ def is_target_title(title: Any) -> bool:
     if not isinstance(title, str):
         return False
     normalized = title.casefold()
-    if "mayor" not in normalized or "city council" not in normalized:
+    is_session = bool(re.search(r"\bmeeting\b|\bwork[ -]?session\b", normalized))
+    if not is_session:
         return False
-    return bool(re.search(r"\bmeeting\b|\bwork[ -]?session\b", normalized))
+    # Any Mayor or City Council meeting or work session (regular, special,
+    # in-person or virtual), plus City of Laurel town hall meetings.
+    if re.search(r"\bmayor\b", normalized) or "city council" in normalized:
+        return True
+    return bool(re.search(r"\btown[ -]?hall\b", normalized))
 
 
 def is_completed_stream(info: dict[str, Any]) -> bool:

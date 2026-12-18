@@ -27,13 +27,22 @@ From the repository root, use the installed native Codex CLI path and the curren
 & .\automation\run-daily.ps1
 ```
 
-The wrapper starts `codex exec --approve-for-me --json`, sends `automation\prompt.md` through standard input, and applies a 60-minute timeout. The automatic review path retains Codex's workspace-write sandbox; the wrapper does not use `--ask-for-approval never` or the dangerous sandbox bypass.
+The wrapper starts `codex exec --approve-for-me --json`, sends `automation\prompt.md` through standard input, and applies a 55-minute total budget. The automatic review path retains Codex's workspace-write sandbox; the wrapper does not use `--ask-for-approval never` or the dangerous sandbox bypass.
 
 Run artifacts are kept under `.local\runs\<run-id>\`; cached transcript files are under `.local\transcripts\`. Both paths are ignored by Git and may contain private source or generated-summary material. The private Codex JSONL log can contain the injected folder IDs in the prompt/connector calls and generated Doc text returned by the Drive connector. It must remain local; raw transcript text is not printed to console or placed in Codex's context. The final status contains only counts.
 
 GitHub CLI commands use the normal `require_escalated` tool approval path because the workspace sandbox cannot read the existing per-user GitHub CLI configuration. Automatic review decides those requests; the workflow must stop if review rejects one. Credentials are never copied or exposed.
 
 The workflow checks the configured folders and `main` before acting. It reuses existing Drive source files, retries pending archive Docs, skips video IDs already published, validates every timestamp locally, writes a dispatch-attempt marker before submitting, and will not resend a dispatch with an uncertain result. A successful GitHub API response is not proof of a published commit or a deployed Pages build.
+
+## Claude Code fallback
+
+If Codex can't finish a run (usage limit, expired sign-in, crash, timeout, or no final status), `run-daily.ps1` reruns the same prompt with Claude Code: `claude -p --permission-mode auto --output-format json`, using your Claude login and the claude.ai Google Drive connector. Each agent gets its own notes (`automation/agent-notes-codex.md`, `automation/agent-notes-claude.md`), injected at `{{AGENT_NOTES}}`. Claude uploads transcripts by file reference, so their bytes still never enter the model context.
+
+- The whole run, Codex plus fallback, stays within `-TimeoutMinutes` (default 55) so it fits the task's one-hour limit. Codex gets at most `-CodexTimeoutMinutes` (default 35).
+- `agent.txt` in the run folder records which agent finished the run and why Codex was skipped. Claude's log is `claude.json`.
+- The CLI is found from `-ClaudePath`, then `claude` on PATH, then `%USERPROFILE%\.local\bin\claude.exe`.
+- To test the fallback alone: `& .\automation\run-daily.ps1 -SkipCodex`.
 
 ## Register the daily task
 
