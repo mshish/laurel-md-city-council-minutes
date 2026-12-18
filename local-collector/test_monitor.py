@@ -55,6 +55,14 @@ class MonitorTests(unittest.TestCase):
     def test_title_filter_and_completed_stream_rules(self):
         self.assertTrue(is_target_title("In-Person Mayor and City Council Work-Session 10/26/26"))
         self.assertFalse(is_target_title("Mayor Update 10/26/26"))
+        self.assertTrue(is_target_title("Special In-Person Mayor and City Council Meeting 12/16/26"))
+        self.assertTrue(is_target_title("City of Laurel Town Hall Meeting 12/7/26"))
+        self.assertTrue(is_target_title("Virtual City Council Work Session 1/6/27"))
+        self.assertTrue(is_target_title("Mayor's Town Hall Meeting 2/3/27"))
+        self.assertFalse(is_target_title("In-Person 628th Planning Commission Meeting 12/15/26"))
+        self.assertFalse(is_target_title("In-Person 897th Historic District Commission Meeting 12/8/26"))
+        self.assertFalse(is_target_title("Council Connections with Ward 2 Councilmember Jeffrey Mills"))
+        self.assertFalse(is_target_title("City of Laurel Armory Illumination 2026"))
         self.assertFalse(is_completed_stream({"live_status": "is_live", "was_live": True}))
         self.assertFalse(is_completed_stream({"live_status": "is_upcoming", "was_live": True}))
         self.assertTrue(is_completed_stream({"live_status": "was_live"}))
@@ -130,7 +138,8 @@ class MonitorTests(unittest.TestCase):
             base = Path(directory)
             output = base / "transcripts"
             manifest_path = base / "manifest.json"
-            result = run_monitor(output, manifest_path, max_transcripts=10, scanner=lambda: candidates, fetcher=fetch)
+            result = run_monitor(output, manifest_path, max_transcripts=10, scanner=lambda: candidates, fetcher=fetch,
+                                 today=date(2026, 11, 16))
             self.assertEqual(result, (1, 1, 2))
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             self.assertEqual([row["video_id"] for row in manifest["transcripts"]], ["RBey6C45RNs"])
@@ -138,7 +147,8 @@ class MonitorTests(unittest.TestCase):
             self.assertNotIn("Council meeting.", manifest_path.read_text(encoding="utf-8"))
             self.assertTrue((output / "RBey6C45RNs.txt").is_file())
             self.assertFalse((output / "AAAAAAAAAAA.txt").exists())
-            self.assertEqual(run_monitor(output, manifest_path, scanner=lambda: candidates, fetcher=fetch), (0, 2, 2))
+            self.assertEqual(run_monitor(output, manifest_path, scanner=lambda: candidates, fetcher=fetch,
+                                         today=date(2026, 11, 16)), (0, 2, 2))
             self.assertEqual(calls, ["RBey6C45RNs", "AAAAAAAAAAA", "AAAAAAAAAAA"])
 
     def test_discover_only_never_fetches_transcripts(self):
@@ -149,6 +159,7 @@ class MonitorTests(unittest.TestCase):
                 base / "out", base / "manifest.json", discover_only=True,
                 scanner=lambda: [candidate],
                 fetcher=lambda _video_id: self.fail("discover-only called transcript fetcher"),
+                today=date(2026, 11, 16),
             )
             self.assertEqual(result, (0, 0, 1))
             manifest = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
